@@ -1292,7 +1292,7 @@ FR.fs = () => {
   return `<div class="bar">${p ? `<button class="btn pri" data-act="import">決算書のインポート（${esc(p.title.split(' ')[0])}）</button>` : ''}<span class="hint">会計ソフトからの取込に相当します。手入力もできます（F6 科目追加）。</span></div>
   <div class="cols">
   <section><h3>損益計算書</h3><table class="ft"><thead><tr><th>科目</th><th>区分</th><th>金額</th><th></th></tr></thead><tbody>${pl}</tbody>
-  <tfoot><tr><td colspan="2">収益合計</td><td>${rs(R.pl.rev)}</td><td></td></tr><tr><td colspan="2">費用合計</td><td>${rs(R.pl.exp)}</td><td></td></tr><tr class="em"><td colspan="2">当期純利益</td><td>${rs(R.pl.ni)}</td><td></td></tr></tfoot></table>
+  <tfoot><tr><td colspan="2">収益合計</td><td>${rs(R.pl.rev)}</td><td></td></tr><tr><td colspan="2">費用合計</td><td>${rs(R.pl.exp)}</td><td></td></tr>${(() => { const tx = ((s.fs || {}).pl || []).find(x => x.kind === 'exp' && /法人税/.test(x.name || '') && !/調整/.test(x.name || '')); const tv = tx ? (Number(String(tx.amount).replace(/,/g, '')) || 0) : 0; return `<tr><td colspan="2">税引前当期純利益（当期純利益＋法人税等）</td><td>${rs(R.pl.ni + tv)}</td><td></td></tr><tr><td colspan="2">うち法人税、住民税及び事業税</td><td>${rs(tv)}</td><td></td></tr>`; })()}<tr class="em"><td colspan="2">当期純利益</td><td>${rs(R.pl.ni)}</td><td></td></tr></tfoot></table>
   <button class="btn" data-act="addrow" data-to="fs.pl">＋ 科目追加</button></section>
   <section><h3>貸借対照表</h3><table class="ft"><thead><tr><th>科目</th><th>区分</th><th>金額</th><th>連動</th><th></th></tr></thead><tbody>${bs}</tbody>
   <tfoot><tr><td colspan="2">資産合計</td><td>${rs(R.bs.A)}</td><td colspan="2"></td></tr><tr><td colspan="2">負債・純資産合計</td><td>${rs(R.bs.L + R.bs.E)}</td><td colspan="2">${R.bs.A === R.bs.L + R.bs.E ? '<span class="ok">一致</span>' : '<span class="ng">不一致</span>'}</td></tr></tfoot></table>
