@@ -1413,7 +1413,8 @@ if (!DB.v24) { DB.sets = DB.sets.filter(x => !x.problem || PROB.list.some(p => p
 const getP = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
 const setP = (o, p, v) => { const ks = p.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; a = a[ks[i]]; } a[ks.at(-1)] = v; };
 const recalc = () => { const s = cur(); R = s ? ENG.compute(s) : null; };
-const touch = () => { const s = cur(); if (s) { s.updated = today(); s.name = s.basic.corpName || s.name; } save(); };
+// 第31版（本人指示「エラーはエラーチェックボタンを押した時のみ表示」）：UI.ck は最後に業務エラーチェックを押したときの結果。入力を変えたら消す
+const touch = () => { UI.ck = null; const s = cur(); if (s) { s.updated = today(); s.name = s.basic.corpName || s.name; } save(); };
 
 // ---- 入力部品
 const inN = (p, ph = '') => { const v = getP(cur(), p); return `<input class="in num" data-p="${p}" data-t="n" data-k="${p}" value="${esc(v === '' || v == null ? '' : fmt(v))}" placeholder="${esc(ph)}" inputmode="numeric">`; };
@@ -1949,7 +1950,7 @@ V.select = () => {
 V.main = () => {
   const s = cur(); if (!s.forms.includes(UI.form)) UI.form = 'b1'; if (!UI.open.includes(UI.form)) UI.open.push(UI.form); UI.open = UI.open.filter(k => s.forms.includes(k));
   const order = Object.keys(ENG.FORMS).filter(k => s.forms.includes(k));
-  const CK = ENG.check(s, R); const cnt = (k, L) => L.filter(x => x.form === k || (k === 'b4' && x.form === 'adj') || (k.startsWith('b16') && x.form === 'b16')).length;
+  const CK = UI.ck || { E: [], W: [] }; const cnt = (k, L) => L.filter(x => x.form === k || (k === 'b4' && x.form === 'adj') || (k.startsWith('b16') && x.form === 'b16')).length;
   const ti = k => { const ne = cnt(k, CK.E), nw = cnt(k, CK.W); return `<button class="ti${UI.form === k ? ' on' : ''}" data-form-open="${k}"><span>${esc(ENG.FORMS[k].short)}</span>${R.ov && Object.keys(R.ov).some(o => o.split('.')[0] === k.split('_')[0]) ? '<i class="ovd" title="手入力あり"></i>' : ''}${ne ? `<i class="bd e" title="エラー ${ne}件">${ne}</i>` : nw ? `<i class="bd w" title="警告 ${nw}件">${nw}</i>` : ''}</button>`; };
   // 第28版（本人指示「手順の見出しはいらない。別表の順に並べて」「法人税を確定させてから地方税なので地方税は一番下」）
   const ORDER = ['fs', 'b1', 'b2', 'b4', 'b51', 'b52', 'b6', 'b6_2', 'b6_10', 'b6_24', 'b7', 'b8', 'b8_2', 'b11_1', 'b11_2', 'b14', 'b15', 'b16_1', 'b16_2', 'b16_7', 'b16_8', 'lt'];
@@ -1957,7 +1958,7 @@ V.main = () => {
     + `<div class="th">決算書への反映・提出</div>${['post', 'nofu'].filter(k => s.forms.includes(k)).map(ti).join('')}<button class="ti" data-act="final">提出前の確認</button>`;
   const tabs = UI.open.map(k => `<span class="ftab${UI.form === k ? ' on' : ''}"><button data-form-open="${k}">${esc(ENG.FORMS[k].short)}</button><button class="cx" data-form-close="${k}" aria-label="閉じる">×</button></span>`).join('');
   const p = s.problem && PROB.list.find(x => x.id === s.problem);
-  const B = s.basic; const info = `<div class="infobar"><span>法人名 <b>${esc(B.corpName || '（未登録）')}</b></span><span>事業年度 <b>${esc(B.fyStart)} 〜 ${esc(B.fyEnd)}</b>（${R.months}か月）</span><span>${esc(B.shinkoku || '確定')}申告</span><span>${R.chusho ? '中小法人等' : '中小法人等以外'}</span><span class="sp"></span><button class="ck ${CK.E.length ? 'e' : CK.W.length ? '' : 'okc'}" data-act="check">${CK.E.length ? `エラー ${CK.E.length}件` : 'エラーなし'}${CK.W.length ? `・警告 ${CK.W.length}件` : ''}</button><div class="legend"><span><i class="sw w"></i>入力</span><span><i class="sw g"></i>自動計算</span><span><i class="sw y"></i>計算結果</span></div></div>`;
+  const B = s.basic; const info = `<div class="infobar"><span>法人名 <b>${esc(B.corpName || '（未登録）')}</b></span><span>事業年度 <b>${esc(B.fyStart)} 〜 ${esc(B.fyEnd)}</b>（${R.months}か月）</span><span>${esc(B.shinkoku || '確定')}申告</span><span>${R.chusho ? '中小法人等' : '中小法人等以外'}</span><span class="sp"></span><button class="ck ${!UI.ck ? '' : CK.E.length ? 'e' : CK.W.length ? '' : 'okc'}" data-act="check">${!UI.ck ? 'エラーチェック（F9）' : `${CK.E.length ? `エラー ${CK.E.length}件` : 'エラーなし'}${CK.W.length ? `・警告 ${CK.W.length}件` : ''}`}</button><div class="legend"><span><i class="sw w"></i>入力</span><span><i class="sw g"></i>自動計算</span><span><i class="sw y"></i>計算結果</span></div></div>`;
   return `<div class="main${p && UI.panel ? ' wp' : ''}${p && UI.panel && wsplit(p) ? ' ws' : ''}">${info}<nav class="tree"><div class="th">帳票</div>${tree}<div class="th">管理資料</div><button class="ti" data-act="check">業務エラーチェック</button>${p ? '<button class="ti" data-act="score">採点</button>' : ''}</nav>
   <div class="work"><div class="ftabs">${tabs}</div><div class="fhead"><h2>${esc(ENG.FORMS[UI.form].name)}</h2></div><div class="fbody">${FR[UI.form]()}</div>${R.notes.length ? `<p class="hint">${R.notes.map(esc).join('<br>')}</p>` : ''}</div>
   ${p && UI.panel ? aside(p, true) : ''}</div>`;
@@ -2008,7 +2009,7 @@ function carryIn(s, M) {
   for (const k of ['b11_1', 'b11_2']) if (M[k] && N(M[k].zenki)) s[k].zenki = M[k].zenki;
   if (M.b16_8 && M.b16_8.rows) s.b16_8.rows = M.b16_8.rows.filter(o => N(o.kurikoshi)).map(o => ({ label: o.label, cost: o.cost, months: '', sonkin: '', kurikoshi: o.kurikoshi }));
   s.carried = 1; }
-function basicDone() { const B = cur().basic; const miss = [['corpName', '法人名'], ['fyStart', '事業年度（自）'], ['fyEnd', '事業年度（至）'], ['capital', '期末資本金'], ['pref', '提出先都道府県'], ['city', '提出先市区町村']].filter(([k]) => B[k] === '' || B[k] === undefined || B[k] === null).map(([, l]) => l); if (UI.isNew) go('select'); else go('main'); touch(); if (miss.length) status(`必須項目が未入力です：${miss.join('・')}。あとで基本情報（F2）から入力してください（業務エラーチェックE01の対象です）。`); }
+function basicDone() { const B = cur().basic; const miss = [['corpName', '法人名'], ['fyStart', '事業年度（自）'], ['fyEnd', '事業年度（至）'], ['capital', '期末資本金'], ['pref', '提出先都道府県'], ['city', '提出先市区町村']].filter(([k]) => B[k] === '' || B[k] === undefined || B[k] === null).map(([, l]) => l); if (UI.isNew) go('select'); else go('main'); touch(); if (miss.length) status(`必須項目が未入力です：${miss.join('・')}。あとで基本情報（F2）から入力してください。`); }
 function basicBack() { if (UI.isNew) { ask('登録をやめて業務メニューに戻りますか？入力した内容は保存されています。', () => go('menu')); } else go('main'); }
 function selDone() { const s = cur(); const req = Object.entries(ENG.FORMS).filter(([k, f]) => f.req).map(([k]) => k); const chk = [...document.querySelectorAll('[data-form]')].filter(x => x.checked).map(x => x.dataset.form); s.forms = [...new Set([...req, ...chk])]; touch(); UI.isNew = false; UI.form = s.forms.includes('fs') ? 'fs' : 'b1'; UI.open = [UI.form]; go('main'); }
 function adjDlg(type, id) {
@@ -2197,7 +2198,7 @@ FR.post = () => { const s = cur(); const { t, html } = postBody(s); const man = 
   ${postLearn(s, t)}
   <div class="bar"><button class="btn pri" data-act="papply"${t.ok ? '' : ' disabled'}>決算書に反映する</button><span class="hint">損益計算書の法人税等、別表五(二)の繰入額、貸借対照表の未払法人税等・繰越利益剰余金を書き換えます。何度押しても同じ結果です。</span></div>`; };
 function checkDlg() {
-  recalc(); const c = ENG.check(cur(), R);
+  recalc(); const c = ENG.check(cur(), R); UI.ck = c; if (UI.view === 'main') render();
   const li = (x, cl) => `<li class="${cl}"><button data-goform="${x.form}"><b>${x.code}</b> ${esc(x.msg)}</button></li>`;
   dlg(`<h3>業務エラーチェック結果</h3>${!c.E.length && !c.W.length ? '<p class="ok big">エラーはありません。</p>' : ''}${c.E.length ? `<p class="ng">エラー ${c.E.length}件</p><ul class="errs">${c.E.map(x => li(x, 'e')).join('')}</ul>` : ''}${c.W.length ? `<p>警告 ${c.W.length}件</p><ul class="errs">${c.W.map(x => li(x, 'w')).join('')}</ul>` : ''}<div class="bar end"><button class="btn pri" data-d="cancel">閉じる</button></div>`, 'wide');
 }
